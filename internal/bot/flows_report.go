@@ -34,16 +34,15 @@ type reportPeriod struct {
 	Name     string
 	Previous string
 	Days     int
-	Bucket   int // days averaged into one point of the chart
-	LabelGap int // a label under every LabelGap-th point
+	LabelGap int // a date under every LabelGap-th day of the chart
 }
 
 // The first period is the one sent on Sunday.
 var reportPeriods = []reportPeriod{
-	{Key: "1w", Name: "Week", Previous: "last week", Days: 7, Bucket: 1, LabelGap: 1},
-	{Key: "2w", Name: "2 weeks", Previous: "the previous 2 weeks", Days: 14, Bucket: 1, LabelGap: 2},
-	{Key: "1m", Name: "Month", Previous: "the previous month", Days: 30, Bucket: 1, LabelGap: 5},
-	{Key: "3m", Name: "3 months", Previous: "the previous 3 months", Days: 91, Bucket: 7, LabelGap: 2},
+	{Key: "1w", Name: "Week", Previous: "last week", Days: 7, LabelGap: 1},
+	{Key: "2w", Name: "2 weeks", Previous: "the previous 2 weeks", Days: 14, LabelGap: 2},
+	{Key: "1m", Name: "Month", Previous: "the previous month", Days: 30, LabelGap: 5},
+	{Key: "3m", Name: "3 months", Previous: "the previous 3 months", Days: 91, LabelGap: 14},
 }
 
 // start returns the first day of the period. A week is the current Monday to
@@ -216,29 +215,19 @@ func energyReportChart(p reportPeriod, today time.Time, current energyDays) ([]b
 	}
 
 	from := p.start(today)
-	points := p.Days / p.Bucket
-	labels := make([]string, points)
-	mental, physical := make([]float64, points), make([]float64, points)
-	for i := range points {
-		first := i * p.Bucket
-		mental[i] = averageLevel(current.mental[first : first+p.Bucket])
-		physical[i] = averageLevel(current.physical[first : first+p.Bucket])
-		if i%p.LabelGap == 0 {
-			format := "2 Jan"
-			if p.Days == 7 {
-				format = "Mon"
-			}
-			labels[i] = from.AddDate(0, 0, first).Format(format)
-		}
+	format := "2 Jan"
+	if p.Days == 7 {
+		format = "Mon"
+	}
+	labels := make([]string, p.Days)
+	for i := 0; i < p.Days; i += p.LabelGap {
+		labels[i] = from.AddDate(0, 0, i).Format(format)
 	}
 
 	title := "Energy, " + week.RangeLabel(from, from.AddDate(0, 0, p.Days-1))
-	if p.Bucket > 1 {
-		title += ", weekly average"
-	}
 	return chart.Energy(title, levels, labels, []chart.Series{
-		{Name: "Mental", Color: mentalColor, Values: mental},
-		{Name: "Physical", Color: physicalColor, Values: physical},
+		{Name: "Mental", Color: mentalColor, Values: current.mental},
+		{Name: "Physical", Color: physicalColor, Values: current.physical},
 	})
 }
 

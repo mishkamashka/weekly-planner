@@ -26,7 +26,7 @@ type Level struct {
 type Series struct {
 	Name   string
 	Color  color.RGBA
-	Values []float64
+	Values []int
 }
 
 const (
@@ -37,7 +37,9 @@ const (
 	plotBottom    = 720
 
 	lineRadius = 4.0
-	dotRadius  = 10.0
+	// thinLineRadius is used when there are more than manyPoints points.
+	thinLineRadius = 2.5
+	manyPoints     = 45
 	// seriesOffset keeps the lines apart when their levels are equal.
 	seriesOffset = 26.0
 )
@@ -91,9 +93,13 @@ func Energy(title string, levels []Level, labels []string, series []Series) ([]b
 		drawText(img, textFace, textSecondary, int(pointX(i))-w/2, plotBottom+44, name)
 	}
 
-	valueY := func(index int, value float64) float64 {
+	valueY := func(index, value int) float64 {
 		offset := (float64(index) - float64(len(series)-1)/2) * seriesOffset
-		return plotBottom - (value-0.5)*band + offset
+		return plotBottom - (float64(value)-0.5)*band + offset
+	}
+	radius := lineRadius
+	if len(labels) > manyPoints {
+		radius = thinLineRadius
 	}
 	for i, s := range series {
 		for start := 0; start < len(s.Values); start++ {
@@ -106,7 +112,7 @@ func Energy(title string, levels []Level, labels []string, series []Series) ([]b
 				xs = append(xs, pointX(end))
 				ys = append(ys, valueY(i, s.Values[end]))
 			}
-			curve(img, xs, ys, s.Color)
+			curve(img, xs, ys, radius, s.Color)
 			start = end
 		}
 	}
@@ -134,10 +140,10 @@ func drawText(img *image.RGBA, face font.Face, c color.RGBA, x, y int, text stri
 // curve draws a smooth line through evenly spaced points. It never goes above
 // or below the neighboring points, so it can't show a level that wasn't
 // answered. A single point is drawn as a dot.
-func curve(img *image.RGBA, xs, ys []float64, c color.RGBA) {
+func curve(img *image.RGBA, xs, ys []float64, radius float64, c color.RGBA) {
 	n := len(xs)
 	if n == 1 {
-		segment(img, xs[0], ys[0], xs[0], ys[0], dotRadius, c)
+		segment(img, xs[0], ys[0], xs[0], ys[0], 2.5*radius, c)
 		return
 	}
 
@@ -160,7 +166,7 @@ func curve(img *image.RGBA, xs, ys []float64, c color.RGBA) {
 			x := xs[i] + (xs[i+1]-xs[i])*t
 			y := (2*t3-3*t2+1)*ys[i] + (t3-2*t2+t)*slopes[i] +
 				(3*t2-2*t3)*ys[i+1] + (t3-t2)*slopes[i+1]
-			segment(img, px, py, x, y, lineRadius, c)
+			segment(img, px, py, x, y, radius, c)
 			px, py = x, y
 		}
 	}

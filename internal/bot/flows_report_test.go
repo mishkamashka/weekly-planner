@@ -3,6 +3,7 @@ package bot
 import (
 	"bytes"
 	"image/png"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,9 +48,6 @@ func TestPeriodStart(t *testing.T) {
 		if got := p.start(wednesday).Format("2006-01-02"); got != want[p.Key] {
 			t.Errorf("%s starts on %s, want %s", p.Key, got, want[p.Key])
 		}
-		if p.Days%p.Bucket != 0 {
-			t.Errorf("%s: %d days don't split into points of %d", p.Key, p.Days, p.Bucket)
-		}
 	}
 }
 
@@ -81,12 +79,15 @@ func TestWeeklyReportText(t *testing.T) {
 func TestReportCharts(t *testing.T) {
 	for _, p := range reportPeriods {
 		days := energyDays{mental: make([]int, p.Days), physical: make([]int, p.Days)}
+		rnd := rand.New(rand.NewPCG(1, 2))
+		mental, physical := 3, 4
 		for i := range p.Days {
-			if i%11 == 3 { // a missed day
+			mental = min(5, max(1, mental+rnd.IntN(3)-1))
+			physical = min(5, max(1, physical+rnd.IntN(3)-1))
+			if i%17 == 3 { // a missed day
 				continue
 			}
-			days.mental[i] = 1 + (i*i/3+i/9)%5
-			days.physical[i] = 2 + (i/2+i/13)%4
+			days.mental[i], days.physical[i] = mental, physical
 		}
 		data, err := energyReportChart(p, testSunday, days)
 		if err != nil {
