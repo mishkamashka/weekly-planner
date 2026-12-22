@@ -8,10 +8,11 @@ import (
 	tgbot "github.com/go-telegram/bot"
 )
 
-// Placeholders until the real list is put together.
 var mantras = []string{
-	"One thing at a time is enough.",
-	"Small steps still move you forward.",
+	"What if it works out?",
+	"What if everything will be great?",
+	"What if you train for your goals and then actually achieve them?",
+	"The real you is the version which is strong and confident",
 }
 
 // mantraForDate walks through the list one entry per calendar day,
