@@ -117,7 +117,7 @@ func energyReportChart(w energyWeek, now time.Time) ([]byte, error) {
 	}
 	return chart.EnergyWeek("Energy, "+week.Label(now), levels, []chart.Series{
 		{Name: "Mental", Color: mentalColor, Values: w.mental},
-		{Name: "Physical", Color: physicalColor, Square: true, Values: w.physical},
+		{Name: "Physical", Color: physicalColor, Values: w.physical},
 	})
 }
 

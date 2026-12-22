@@ -26,7 +26,6 @@ type Level struct {
 type Series struct {
 	Name   string
 	Color  color.RGBA
-	Square bool // square markers instead of round ones
 	Values [7]int
 }
 
@@ -37,9 +36,8 @@ const (
 	plotTop       = 150
 	plotBottom    = 720
 
-	lineRadius   = 3.0
-	markerRadius = 11.0
-	ringWidth    = 4.0
+	lineRadius = 4.0
+	dotRadius  = 10.0
 	// seriesOffset keeps the lines apart when their levels are equal.
 	seriesOffset = 26.0
 )
@@ -71,7 +69,6 @@ func EnergyWeek(title string, levels []Level, series []Series) ([]byte, error) {
 	x := 40.0
 	for _, s := range series {
 		segment(img, x, 101, x+56, 101, lineRadius, s.Color)
-		marker(img, x+28, 101, s)
 		drawText(img, textFace, textPrimary, int(x)+72, 110, s.Name)
 		x += 72 + float64(font.MeasureString(textFace, s.Name).Ceil()) + 48
 	}
@@ -100,17 +97,18 @@ func EnergyWeek(title string, levels []Level, series []Series) ([]byte, error) {
 		return plotBottom - (float64(value)-0.5)*band + offset
 	}
 	for i, s := range series {
-		for d := 1; d < 7; d++ {
-			if s.Values[d-1] > 0 && s.Values[d] > 0 {
-				segment(img, dayX(d-1), valueY(i, s.Values[d-1]), dayX(d), valueY(i, s.Values[d]), lineRadius, s.Color)
+		for start := 0; start < 7; start++ {
+			if s.Values[start] == 0 {
+				continue
 			}
-		}
-	}
-	for i, s := range series {
-		for d, v := range s.Values {
-			if v > 0 {
-				marker(img, dayX(d), valueY(i, v), s)
+			var xs, ys []float64
+			day := start
+			for ; day < 7 && s.Values[day] > 0; day++ {
+				xs = append(xs, dayX(day))
+				ys = append(ys, valueY(i, s.Values[day]))
 			}
+			curve(img, xs, ys, s.Color)
+			start = day
 		}
 	}
 
@@ -134,14 +132,39 @@ func drawText(img *image.RGBA, face font.Face, c color.RGBA, x, y int, text stri
 	d.DrawString(text)
 }
 
-func marker(img *image.RGBA, x, y float64, s Series) {
-	if s.Square {
-		box(img, x, y, markerRadius+ringWidth-1, surface)
-		box(img, x, y, markerRadius-1, s.Color)
+// curve draws a smooth line through evenly spaced points. It never goes above
+// or below the neighboring points, so it can't show a level that wasn't
+// answered. A single point is drawn as a dot.
+func curve(img *image.RGBA, xs, ys []float64, c color.RGBA) {
+	n := len(xs)
+	if n == 1 {
+		segment(img, xs[0], ys[0], xs[0], ys[0], dotRadius, c)
 		return
 	}
-	segment(img, x, y, x, y, markerRadius+ringWidth, surface)
-	segment(img, x, y, x, y, markerRadius, s.Color)
+
+	// Slopes per step: flat at peaks, dips and ends, otherwise the harmonic
+	// mean of both sides (monotone cubic interpolation).
+	slopes := make([]float64, n)
+	for i := 1; i < n-1; i++ {
+		before, after := ys[i]-ys[i-1], ys[i+1]-ys[i]
+		if before*after > 0 {
+			slopes[i] = 2 * before * after / (before + after)
+		}
+	}
+
+	const steps = 32
+	px, py := xs[0], ys[0]
+	for i := 0; i < n-1; i++ {
+		for k := 1; k <= steps; k++ {
+			t := float64(k) / steps
+			t2, t3 := t*t, t*t*t
+			x := xs[i] + (xs[i+1]-xs[i])*t
+			y := (2*t3-3*t2+1)*ys[i] + (t3-2*t2+t)*slopes[i] +
+				(3*t2-2*t3)*ys[i+1] + (t3-t2)*slopes[i+1]
+			segment(img, px, py, x, y, lineRadius, c)
+			px, py = x, y
+		}
+	}
 }
 
 // segment draws an anti-aliased line with round ends; equal ends make a dot.
