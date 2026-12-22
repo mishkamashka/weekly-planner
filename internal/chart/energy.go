@@ -26,7 +26,7 @@ type Level struct {
 type Series struct {
 	Name   string
 	Color  color.RGBA
-	Values [7]int
+	Values []float64
 }
 
 const (
@@ -46,12 +46,11 @@ var (
 	surface       = color.RGBA{255, 255, 255, 255}
 	textPrimary   = color.RGBA{0x19, 0x19, 0x19, 255}
 	textSecondary = color.RGBA{0x66, 0x66, 0x66, 255}
-	dayNames      = [7]string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 )
 
-// EnergyWeek draws a week of ratings as a PNG. Days without an answer leave a
-// gap in the line.
-func EnergyWeek(title string, levels []Level, series []Series) ([]byte, error) {
+// Energy draws ratings as a PNG. Every series has a value for each of the
+// labels, an empty label is not drawn. Missing values leave a gap in the line.
+func Energy(title string, levels []Level, labels []string, series []Series) ([]byte, error) {
 	titleFace, err := newFace(gobold.TTF, 36)
 	if err != nil {
 		return nil, err
@@ -85,30 +84,30 @@ func EnergyWeek(title string, levels []Level, series []Series) ([]byte, error) {
 		drawText(img, textFace, textPrimary, 72, int(center)+9, l.Label)
 	}
 
-	slot := float64(plotRight-plotLeft) / 7
-	dayX := func(day int) float64 { return plotLeft + (float64(day)+0.5)*slot }
-	for i, name := range dayNames {
+	slot := float64(plotRight-plotLeft) / float64(len(labels))
+	pointX := func(i int) float64 { return plotLeft + (float64(i)+0.5)*slot }
+	for i, name := range labels {
 		w := font.MeasureString(textFace, name).Ceil()
-		drawText(img, textFace, textSecondary, int(dayX(i))-w/2, plotBottom+44, name)
+		drawText(img, textFace, textSecondary, int(pointX(i))-w/2, plotBottom+44, name)
 	}
 
-	valueY := func(index, value int) float64 {
+	valueY := func(index int, value float64) float64 {
 		offset := (float64(index) - float64(len(series)-1)/2) * seriesOffset
-		return plotBottom - (float64(value)-0.5)*band + offset
+		return plotBottom - (value-0.5)*band + offset
 	}
 	for i, s := range series {
-		for start := 0; start < 7; start++ {
+		for start := 0; start < len(s.Values); start++ {
 			if s.Values[start] == 0 {
 				continue
 			}
 			var xs, ys []float64
-			day := start
-			for ; day < 7 && s.Values[day] > 0; day++ {
-				xs = append(xs, dayX(day))
-				ys = append(ys, valueY(i, s.Values[day]))
+			end := start
+			for ; end < len(s.Values) && s.Values[end] > 0; end++ {
+				xs = append(xs, pointX(end))
+				ys = append(ys, valueY(i, s.Values[end]))
 			}
 			curve(img, xs, ys, s.Color)
-			start = day
+			start = end
 		}
 	}
 

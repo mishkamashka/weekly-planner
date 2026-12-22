@@ -16,14 +16,18 @@ func Monday(date time.Time) time.Time {
 // Label names the week of the date, e.g. "2–8 Mar 2026".
 func Label(date time.Time) string {
 	monday := Monday(date)
-	sunday := monday.AddDate(0, 0, 6)
-	end := sunday.Format("2 Jan 2006")
+	return RangeLabel(monday, monday.AddDate(0, 0, 6))
+}
+
+// RangeLabel names the days between two dates, inclusive.
+func RangeLabel(from, to time.Time) string {
+	end := to.Format("2 Jan 2006")
 	switch {
-	case monday.Year() != sunday.Year():
-		return monday.Format("2 Jan 2006") + " – " + end
-	case monday.Month() != sunday.Month():
-		return monday.Format("2 Jan") + " – " + end
+	case from.Year() != to.Year():
+		return from.Format("2 Jan 2006") + " – " + end
+	case from.Month() != to.Month():
+		return from.Format("2 Jan") + " – " + end
 	default:
-		return monday.Format("2") + "–" + end
+		return from.Format("2") + "–" + end
 	}
 }

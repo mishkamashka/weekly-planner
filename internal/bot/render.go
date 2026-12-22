@@ -44,6 +44,16 @@ func energyKeyboard(kind, date string) *models.InlineKeyboardMarkup {
 	return &models.InlineKeyboardMarkup{InlineKeyboard: rows}
 }
 
+func reportKeyboard() *models.InlineKeyboardMarkup {
+	var buttons []models.InlineKeyboardButton
+	for _, p := range reportPeriods {
+		buttons = append(buttons, models.InlineKeyboardButton{Text: p.Name, CallbackData: "rp:" + p.Key})
+	}
+	return &models.InlineKeyboardMarkup{
+		InlineKeyboard: [][]models.InlineKeyboardButton{buttons[:2], buttons[2:]},
+	}
+}
+
 func weekReplyKeyboard() *models.ReplyKeyboardMarkup {
 	allDays := []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 	today := todayDayOfWeek()

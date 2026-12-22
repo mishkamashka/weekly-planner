@@ -18,7 +18,7 @@ ENERGY_SHEET_TOKEN=<same value as ENERGY_TOKEN in the script>
 
 The bot asks for mental and physical energy once a day and colors the day in the "energy check-in" tab of the "weekly check-ins" sheet. Set the time in ⚙️ Settings, send `off` to stop. 🔋 Energy or `/energy` starts a check-in at any time.
 
-On Sunday the bot sends a chart of the week. 📊 Report or `/report` shows the current week at any time.
+On Sunday the bot sends a chart of the week. 📊 Report or `/report` offers a week, 2 weeks, a month or 3 months. Each report is compared with the period before it once both have at least 3 answered days.
 
 The sheet side is an Apps Script shared with the weekly review form. `apps-script/Code.gs` is a copy, changes have to be pasted by hand:
 
@@ -33,6 +33,7 @@ The sheet side is an Apps Script shared with the weekly review form. `apps-scrip
 | `make run` | Run locally in sandbox mode (no token or DB needed) |
 | `make build` | Compile binary for current OS → `bin/bot` |
 | `make build-linux` | Cross-compile for Linux amd64 → `bin/bot-linux` |
+| `make backup SERVER=opc@<ip>` | Back up the server DB next to the original |
 | `make deploy SERVER=opc@<ip>` | Build, upload binary + service file, reload and restart |
 | `make tidy` | Tidy Go modules |
 | `make clean` | Remove `bin/` |
@@ -66,5 +67,9 @@ sudo journalctl -u weekly-planner -f
 ## DB backup before touching anything
 
 ```sh
-ssh opc@143.47.97.133 "cp /var/lib/weekly-planner/bot.db /var/lib/weekly-planner/bot.db.bak"
+make backup SERVER=opc@143.47.97.133
 ```
+
+Don't use plain `cp bot.db`: recent writes may still be in `bot.db-wal`. The copy is saved as `bot.db.bak-<date>` in the same folder.
+
+To restore, stop the service, remove `bot.db-wal` and `bot.db-shm`, copy the backup over `bot.db`, start the service.

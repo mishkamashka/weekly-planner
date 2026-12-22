@@ -4,57 +4,104 @@ import (
 	"bytes"
 	"image/png"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/mishkamashka/weekly-planner/internal/store"
 )
 
-func TestEnergySummary(t *testing.T) {
+var testSunday = time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC)
+
+func TestWeekSummary(t *testing.T) {
 	tests := []struct {
-		values [7]int
+		levels []int
 		want   string
 	}{
-		{[7]int{}, "no answers"},
-		{[7]int{0, 4}, "Rested (Tue)"},
-		{[7]int{1, 4, 4, 5, 0, 4, 3}, "mostly Rested, best Thu, lowest Mon"},
-		{[7]int{2, 4}, "mixed, best Tue, lowest Mon"},
-		{[7]int{2, 5, 5, 2, 5}, "mostly Great, best Tue, Wed, Fri, lowest Mon, Thu"},
+		{[]int{0, 0, 0, 0, 0, 0, 0}, "no answers"},
+		{[]int{0, 4, 0, 0, 0, 0, 0}, "Rested (Tue)"},
+		{[]int{1, 4, 4, 5, 0, 4, 3}, "mostly Rested, best Thu, lowest Mon"},
+		{[]int{2, 4, 0, 0, 0, 0, 0}, "mixed, best Tue, lowest Mon"},
 	}
 	for _, tt := range tests {
-		if got := energySummary(tt.values); got != tt.want {
-			t.Errorf("energySummary(%v) = %q, want %q", tt.values, got, tt.want)
+		if got := weekSummary(tt.levels); got != tt.want {
+			t.Errorf("weekSummary(%v) = %q, want %q", tt.levels, got, tt.want)
 		}
 	}
 }
 
-func TestEnergyReport(t *testing.T) {
-	sunday := time.Date(2026, 12, 27, 20, 0, 0, 0, time.UTC)
-	w := newEnergyWeek([]*store.EnergyCheckin{
-		{Date: "2026-12-21", MentalRating: "super_tired", PhysicalRating: "tired"},
-		{Date: "2026-12-22", MentalRating: "rested", PhysicalRating: "rested"},
+func TestLongSummary(t *testing.T) {
+	if got, want := longSummary([]int{4, 4, 0, 5, 2, 4}), "mostly Rested (Great 1, Rested 3, Tired 1)"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if got := longSummary([]int{0, 0}); got != "no answers" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestPeriodStart(t *testing.T) {
+	wednesday := time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)
+	want := map[string]string{"1w": "2026-12-21", "2w": "2026-12-10", "1m": "2026-11-24", "3m": "2026-09-24"}
+	for _, p := range reportPeriods {
+		if got := p.start(wednesday).Format("2006-01-02"); got != want[p.Key] {
+			t.Errorf("%s starts on %s, want %s", p.Key, got, want[p.Key])
+		}
+		if p.Days%p.Bucket != 0 {
+			t.Errorf("%s: %d days don't split into points of %d", p.Key, p.Days, p.Bucket)
+		}
+	}
+}
+
+func TestWeeklyReportText(t *testing.T) {
+	monday := testSunday.AddDate(0, 0, -6)
+	current := newEnergyDays([]*store.EnergyCheckin{
+		{Date: "2026-12-20", MentalRating: "great", PhysicalRating: "great"}, // not this week
+		{Date: "2026-12-21", MentalRating: "tired", PhysicalRating: "tired"},
+		{Date: "2026-12-22", MentalRating: "rested", PhysicalRating: "a_bit_tired"},
 		{Date: "2026-12-23", MentalRating: "rested", PhysicalRating: "a_bit_tired"},
-		{Date: "2026-12-25", MentalRating: "great", PhysicalRating: "a_bit_tired"},
-		{Date: "2026-12-26", MentalRating: "a_bit_tired", PhysicalRating: "a_bit_tired"},
-		{Date: "2026-12-27", MentalRating: "rested"},
-	})
-	want := "📊 Energy, 21–27 Dec 2026\n\n🧠 Mental: mostly Rested, best Fri, lowest Mon\n" +
-		"💪 Physical: mostly A Bit Tired, best Tue, lowest Mon\n\nAnswered 5 of 7 days"
-	if got := energyReportText(w, sunday); got != want {
-		t.Errorf("text = %q, want %q", got, want)
+		{Date: "2026-12-27", MentalRating: "great"},
+	}, monday, 7)
+	previous := energyDays{mental: []int{2, 2, 2, 0, 0, 0, 0}, physical: []int{3, 3, 2, 0, 0, 0, 0}}
+
+	want := "📊 Energy, 21–27 Dec 2026\n\n🧠 Mental: mostly Rested, best Sun, lowest Mon\n" +
+		"💪 Physical: mostly A Bit Tired, best Tue, Wed, lowest Mon\n\nAnswered 3 of 7 days\n\n" +
+		"Compared to last week:\n🧠 higher ↑\n💪 about the same"
+	if got := energyReportText(reportPeriods[0], testSunday, current, previous); got != want {
+		t.Errorf("got %q\nwant %q", got, want)
 	}
 
-	data, err := energyReportChart(w, sunday)
-	if err != nil {
-		t.Fatal(err)
+	previous.mental[0], previous.physical[0] = 0, 0 // two answered days left
+	if got := energyReportText(reportPeriods[0], testSunday, current, previous); strings.Contains(got, "Compared") {
+		t.Errorf("compared with too few answers: %q", got)
 	}
-	if _, err := png.Decode(bytes.NewReader(data)); err != nil {
-		t.Fatal(err)
-	}
-	// CHART_OUT=/tmp/chart.png go test ./internal/bot saves the chart to look at.
-	if path := os.Getenv("CHART_OUT"); path != "" {
-		if err := os.WriteFile(path, data, 0o644); err != nil {
+}
+
+// CHART_DIR=/some/dir go test ./internal/bot saves the charts to look at.
+func TestReportCharts(t *testing.T) {
+	for _, p := range reportPeriods {
+		days := energyDays{mental: make([]int, p.Days), physical: make([]int, p.Days)}
+		for i := range p.Days {
+			if i%11 == 3 { // a missed day
+				continue
+			}
+			days.mental[i] = 1 + (i*i/3+i/9)%5
+			days.physical[i] = 2 + (i/2+i/13)%4
+		}
+		data, err := energyReportChart(p, testSunday, days)
+		if err != nil {
 			t.Fatal(err)
+		}
+		if _, err := png.Decode(bytes.NewReader(data)); err != nil {
+			t.Fatal(err)
+		}
+		if text := energyReportText(p, testSunday, days, days); len([]rune(text)) > 1024 {
+			t.Errorf("%s caption is over Telegram's limit: %d", p.Key, len([]rune(text)))
+		}
+		if dir := os.Getenv("CHART_DIR"); dir != "" {
+			if err := os.WriteFile(filepath.Join(dir, p.Key+".png"), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 }

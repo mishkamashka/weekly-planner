@@ -95,6 +95,7 @@ func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "pr:", tgbot.MatchTypePrefix, b.handlePresetCallback)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "qa:", tgbot.MatchTypePrefix, b.handleQuickAssignCallback)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "en:", tgbot.MatchTypePrefix, b.handleEnergyCallback)
+	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "rp:", tgbot.MatchTypePrefix, b.handleReportCallback)
 
 	return b, nil
 }
