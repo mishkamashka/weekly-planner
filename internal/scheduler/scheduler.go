@@ -13,11 +13,12 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-// defaultPresetsTime is when presets are applied on Sunday if the Sunday ping
-// is off.
+// defaultPresetsTime is when presets are applied on Sunday if the weekly
+// report is off.
 const defaultPresetsTime = "18:00"
 
-type SendTextFunc func(ctx context.Context, telegramID int64, text string)
+// SendReportFunc sends the weekly energy report.
+type SendReportFunc func(ctx context.Context, telegramID int64)
 
 // SendMorningFunc sends the daily morning message.
 type SendMorningFunc func(ctx context.Context, telegramID int64, dayOfWeek int)
@@ -31,7 +32,7 @@ type SyncEnergyFunc func(ctx context.Context)
 type Scheduler struct {
 	store       *store.Store
 	cron        *cron.Cron
-	sendText    SendTextFunc
+	sendReport  SendReportFunc
 	sendMorning SendMorningFunc
 	sendEnergy  SendEnergyPromptFunc
 	syncEnergy  SyncEnergyFunc
@@ -39,11 +40,11 @@ type Scheduler struct {
 	entries     map[int64][]cron.EntryID // store userID → entry IDs
 }
 
-func New(store *store.Store, sendText SendTextFunc, sendMorning SendMorningFunc, sendEnergy SendEnergyPromptFunc, syncEnergy SyncEnergyFunc) *Scheduler {
+func New(store *store.Store, sendReport SendReportFunc, sendMorning SendMorningFunc, sendEnergy SendEnergyPromptFunc, syncEnergy SyncEnergyFunc) *Scheduler {
 	return &Scheduler{
 		store:       store,
 		cron:        cron.New(),
-		sendText:    sendText,
+		sendReport:  sendReport,
 		sendMorning: sendMorning,
 		sendEnergy:  sendEnergy,
 		syncEnergy:  syncEnergy,
@@ -115,16 +116,15 @@ func (s *Scheduler) registerUser(u *store.User) error {
 			s.sendEnergy(context.Background(), telegramID)
 		}})
 	}
-	// Presets are applied on Sunday even when the ping is off.
-	presetsTime, sundayPing := u.SundayTime, u.SundayTime != ""
-	if !sundayPing {
+	// Presets are applied on Sunday even when the report is off.
+	presetsTime, reportOn := u.SundayTime, u.SundayTime != ""
+	if !reportOn {
 		presetsTime = defaultPresetsTime
 	}
 	jobs = append(jobs, job{"sunday", presetsTime, "* * 0", func() {
 		s.store.ApplyPresetsForWeek(userID, nextWeekMonday())
-		if sundayPing {
-			s.sendText(context.Background(), telegramID,
-				"📋 Time to plan your week! Open 📅 Week to assign tasks to days.")
+		if reportOn {
+			s.sendReport(context.Background(), telegramID)
 		}
 	}})
 

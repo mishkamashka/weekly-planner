@@ -18,6 +18,8 @@ ENERGY_SHEET_TOKEN=<same value as ENERGY_TOKEN in the script>
 
 The bot asks for mental and physical energy once a day and colors the day in the "energy check-in" tab of the "weekly check-ins" sheet. Set the time in ⚙️ Settings, send `off` to stop. 🔋 Energy or `/energy` starts a check-in at any time.
 
+On Sunday the bot sends a chart of the week. 📊 Report or `/report` shows the current week at any time.
+
 The sheet side is an Apps Script shared with the weekly review form. `apps-script/Code.gs` is a copy, changes have to be pasted by hand:
 
 1. Sheet → Extensions → Apps Script, replace the code with `apps-script/Code.gs`.

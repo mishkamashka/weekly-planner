@@ -24,3 +24,15 @@ func TestMantraForDateIsStableWithinDay(t *testing.T) {
 		t.Fatal("mantra changed within the same day")
 	}
 }
+
+func TestRandomMantraDoesNotRepeatInARow(t *testing.T) {
+	b := &Bot{}
+	last := ""
+	for range 200 {
+		m := b.randomMantra()
+		if m == last {
+			t.Fatalf("mantra repeated in a row: %q", m)
+		}
+		last = m
+	}
+}

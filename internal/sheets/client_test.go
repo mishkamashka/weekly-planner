@@ -18,22 +18,6 @@ func day(s string) time.Time {
 	return d
 }
 
-func TestWeekLabel(t *testing.T) {
-	tests := map[string]string{
-		"2026-02-02": "2–8 Feb 2026",
-		"2026-03-02": "2–8 Mar 2026",
-		"2026-03-08": "2–8 Mar 2026",
-		"2026-04-01": "30 Mar – 5 Apr 2026",
-		"2026-12-31": "28 Dec 2026 – 3 Jan 2027",
-		"2027-01-03": "28 Dec 2026 – 3 Jan 2027",
-	}
-	for date, want := range tests {
-		if got := weekLabel(day(date)); got != want {
-			t.Errorf("weekLabel(%s) = %q, want %q", date, got, want)
-		}
-	}
-}
-
 func TestWriteEnergyFollowsRedirect(t *testing.T) {
 	var got energyRequest
 	mux := http.NewServeMux()

@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/mishkamashka/weekly-planner/internal/week"
 )
 
 type Client struct {
@@ -38,8 +40,8 @@ func (c *Client) WriteEnergy(ctx context.Context, date time.Time, mental, physic
 	body, err := json.Marshal(energyRequest{
 		Type:     "energy",
 		Token:    c.token,
-		Week:     weekLabel(date),
-		Day:      dayOfWeek(date),
+		Week:     week.Label(date),
+		Day:      week.DayIndex(date),
 		Mental:   mental,
 		Physical: physical,
 	})
@@ -78,23 +80,4 @@ func (c *Client) WriteEnergy(ctx context.Context, date time.Time, mental, physic
 		return fmt.Errorf("sheet script error: %s", result.Error)
 	}
 	return nil
-}
-
-func dayOfWeek(date time.Time) int {
-	return (int(date.Weekday()) + 6) % 7
-}
-
-// weekLabel names the Monday–Sunday week of the date, e.g. "2–8 Mar 2026".
-func weekLabel(date time.Time) string {
-	monday := date.AddDate(0, 0, -dayOfWeek(date))
-	sunday := monday.AddDate(0, 0, 6)
-	end := sunday.Format("2 Jan 2006")
-	switch {
-	case monday.Year() != sunday.Year():
-		return monday.Format("2 Jan 2006") + " – " + end
-	case monday.Month() != sunday.Month():
-		return monday.Format("2 Jan") + " – " + end
-	default:
-		return monday.Format("2") + "–" + end
-	}
 }

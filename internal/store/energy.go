@@ -31,11 +31,16 @@ func (s *Store) SetPhysicalRating(userID int64, date, rating string) error {
 // GetUnsyncedCheckins returns fully answered check-ins that are not in the
 // sheet yet, oldest first.
 func (s *Store) GetUnsyncedCheckins() ([]*EnergyCheckin, error) {
-	rows, err := s.db.Query(
-		`SELECT id, checkin_date, mental_rating, physical_rating
-		 FROM energy_checkins
-		 WHERE sheet_synced = 0 AND mental_rating != '' AND physical_rating != ''
+	return s.queryCheckins(
+		`WHERE sheet_synced = 0 AND mental_rating != '' AND physical_rating != ''
 		 ORDER BY checkin_date`,
+	)
+}
+
+func (s *Store) queryCheckins(where string, args ...any) ([]*EnergyCheckin, error) {
+	rows, err := s.db.Query(
+		`SELECT id, checkin_date, mental_rating, physical_rating FROM energy_checkins `+where,
+		args...,
 	)
 	if err != nil {
 		return nil, err
@@ -51,6 +56,14 @@ func (s *Store) GetUnsyncedCheckins() ([]*EnergyCheckin, error) {
 		checkins = append(checkins, c)
 	}
 	return checkins, rows.Err()
+}
+
+// GetCheckins returns the user's check-ins between two dates, inclusive.
+func (s *Store) GetCheckins(userID int64, from, to string) ([]*EnergyCheckin, error) {
+	return s.queryCheckins(
+		`WHERE user_id = ? AND checkin_date BETWEEN ? AND ? ORDER BY checkin_date`,
+		userID, from, to,
+	)
 }
 
 // MarkCheckinSynced does nothing if the ratings changed after c was read, so

@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"image/color"
 	"log/slog"
 	"strings"
 	"time"
@@ -22,15 +23,17 @@ const (
 
 type energyRating struct {
 	Key   string
-	Label string
+	Name  string
+	Icon  string
+	Color color.RGBA // same as in apps-script/Code.gs
 }
 
 var energyRatings = []energyRating{
-	{"super_tired", "🔴 Super Tired"},
-	{"tired", "🟠 Tired"},
-	{"a_bit_tired", "🟡 A Bit Tired"},
-	{"rested", "🟢 Rested"},
-	{"great", "🔵 Great"},
+	{"super_tired", "Super Tired", "🔴", color.RGBA{0xff, 0x00, 0x00, 255}},
+	{"tired", "Tired", "🟠", color.RGBA{0xff, 0x99, 0x00, 255}},
+	{"a_bit_tired", "A Bit Tired", "🟡", color.RGBA{0xff, 0xff, 0x00, 255}},
+	{"rested", "Rested", "🟢", color.RGBA{0x00, 0xff, 0x00, 255}},
+	{"great", "Great", "🔵", color.RGBA{0x00, 0xff, 0xff, 255}},
 }
 
 // EnergySheet is where completed check-ins are written.

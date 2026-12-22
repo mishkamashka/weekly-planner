@@ -36,6 +36,7 @@ type Bot struct {
 	pendingPresetDays  map[int64][7]bool
 	energySheet        EnergySheet
 	energySyncMu       sync.Mutex
+	lastMantra         string
 }
 
 func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
@@ -79,6 +80,10 @@ func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "📆 Plan week", tgbot.MatchTypeExact, b.handlePlan)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/energy", tgbot.MatchTypeExact, b.handleEnergy)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "🔋 Energy", tgbot.MatchTypeExact, b.handleEnergy)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/mantra", tgbot.MatchTypeExact, b.handleMantra)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "✨ Mantra", tgbot.MatchTypeExact, b.handleMantra)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/report", tgbot.MatchTypeExact, b.handleReport)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "📊 Report", tgbot.MatchTypeExact, b.handleReport)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/presets", tgbot.MatchTypeExact, b.handlePresets)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "🔁 Presets", tgbot.MatchTypeExact, b.handlePresets)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "t:", tgbot.MatchTypePrefix, b.handleTaskCallback)
@@ -96,13 +101,6 @@ func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
 
 func (b *Bot) SetScheduler(s *scheduler.Scheduler) {
 	b.sched = s
-}
-
-func (b *Bot) SendToUser(ctx context.Context, telegramID int64, text string) {
-	b.tg.SendMessage(ctx, &tgbot.SendMessageParams{
-		ChatID: telegramID,
-		Text:   text,
-	})
 }
 
 func (b *Bot) SendDayView(ctx context.Context, telegramID int64, dayOfWeek int) {

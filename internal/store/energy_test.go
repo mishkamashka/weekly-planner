@@ -77,3 +77,15 @@ func TestEnergyTimeIsOffByDefault(t *testing.T) {
 		t.Fatalf("energy time = %q", u.EnergyTime)
 	}
 }
+
+func TestGetCheckinsIncludesBothEnds(t *testing.T) {
+	s, u := newTestStore(t)
+	for _, date := range []string{"2026-12-20", "2026-12-21", "2026-12-27", "2026-12-28"} {
+		must(t, s.SetMentalRating(u.ID, date, "tired"))
+	}
+	got, err := s.GetCheckins(u.ID, "2026-12-21", "2026-12-27")
+	must(t, err)
+	if len(got) != 2 || got[0].Date != "2026-12-21" || got[1].Date != "2026-12-27" {
+		t.Fatalf("got %d check-ins, want Monday and Sunday", len(got))
+	}
+}

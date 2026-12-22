@@ -16,7 +16,8 @@ func mainKeyboard() *models.ReplyKeyboardMarkup {
 			{{Text: "➕ Add task"}, {Text: "📌 Today"}},
 			{{Text: "📋 Backlog"}, {Text: "📅 Week"}},
 			{{Text: "📆 Plan week"}, {Text: "🔁 Presets"}},
-			{{Text: "🔋 Energy"}, {Text: "⚙️ Settings"}},
+			{{Text: "🔋 Energy"}, {Text: "✨ Mantra"}},
+			{{Text: "📊 Report"}, {Text: "⚙️ Settings"}},
 		},
 		ResizeKeyboard: true,
 	}
@@ -27,7 +28,7 @@ func settingsKeyboard() *models.InlineKeyboardMarkup {
 		InlineKeyboard: [][]models.InlineKeyboardButton{
 			{{Text: "🌍 Change timezone", CallbackData: "set:tz"}},
 			{{Text: "⏰ Change morning time", CallbackData: "set:morning"}},
-			{{Text: "📅 Change Sunday ping time", CallbackData: "set:sunday"}},
+			{{Text: "📊 Change weekly report time", CallbackData: "set:sunday"}},
 			{{Text: "🔋 Change energy check-in time", CallbackData: "set:energy"}},
 		},
 	}
@@ -37,7 +38,7 @@ func energyKeyboard(kind, date string) *models.InlineKeyboardMarkup {
 	var rows [][]models.InlineKeyboardButton
 	for _, r := range energyRatings {
 		rows = append(rows, []models.InlineKeyboardButton{
-			{Text: r.Label, CallbackData: "en:" + kind + ":" + date + ":" + r.Key},
+			{Text: r.Icon + " " + r.Name, CallbackData: "en:" + kind + ":" + date + ":" + r.Key},
 		})
 	}
 	return &models.InlineKeyboardMarkup{InlineKeyboard: rows}

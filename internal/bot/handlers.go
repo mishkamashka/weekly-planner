@@ -111,7 +111,7 @@ func (b *Bot) handleSettings(ctx context.Context, tg *tgbot.Bot, update *models.
 	}
 	tg.SendMessage(ctx, &tgbot.SendMessageParams{
 		ChatID: update.Message.Chat.ID,
-		Text: fmt.Sprintf("⚙️ <b>Settings</b>\n\n🌍 Timezone: <code>%s</code>\n⏰ Morning reminder: <code>%s</code>\n📅 Sunday ping: <code>%s</code>\n🔋 Energy check-in: <code>%s</code>",
+		Text: fmt.Sprintf("⚙️ <b>Settings</b>\n\n🌍 Timezone: <code>%s</code>\n⏰ Morning reminder: <code>%s</code>\n📊 Weekly report (Sunday): <code>%s</code>\n🔋 Energy check-in: <code>%s</code>",
 			user.Timezone, timeOrOff(user.MorningTime), timeOrOff(user.SundayTime), timeOrOff(user.EnergyTime)),
 		ParseMode:   models.ParseModeHTML,
 		ReplyMarkup: settingsKeyboard(),
@@ -145,7 +145,7 @@ func (b *Bot) handleSettingsCallback(ctx context.Context, tg *tgbot.Bot, update 
 		b.setState(telegramID, stateSettingSundayTime)
 		tg.SendMessage(ctx, &tgbot.SendMessageParams{
 			ChatID: chatID,
-			Text:   "Send Sunday ping time in <code>HH:MM</code> format (e.g. <code>18:00</code>), or <code>off</code> to stop it.",
+			Text:   "Send Sunday report time in <code>HH:MM</code> format (e.g. <code>20:00</code>), or <code>off</code> to stop it.",
 			ParseMode: models.ParseModeHTML,
 		})
 	case "set:energy":
@@ -222,7 +222,7 @@ func (b *Bot) saveSundayTime(ctx context.Context, tg *tgbot.Bot, chatID, telegra
 	if !ok {
 		tg.SendMessage(ctx, &tgbot.SendMessageParams{
 			ChatID: chatID,
-			Text:   "Invalid format. Send time as <code>HH:MM</code>, e.g. <code>18:00</code>, or <code>off</code>.",
+			Text:   "Invalid format. Send time as <code>HH:MM</code>, e.g. <code>20:00</code>, or <code>off</code>.",
 			ParseMode: models.ParseModeHTML,
 		})
 		b.setState(telegramID, stateSettingSundayTime)
@@ -242,7 +242,7 @@ func (b *Bot) saveSundayTime(ctx context.Context, tg *tgbot.Bot, chatID, telegra
 	}
 	tg.SendMessage(ctx, &tgbot.SendMessageParams{
 		ChatID: chatID,
-		Text:   reminderSetText("Sunday ping", t),
+		Text:   reminderSetText("Weekly report", t),
 		ParseMode: models.ParseModeHTML,
 	})
 }

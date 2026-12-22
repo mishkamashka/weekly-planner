@@ -3,9 +3,11 @@ package bot
 import (
 	"context"
 	"log/slog"
+	"math/rand/v2"
 	"time"
 
 	tgbot "github.com/go-telegram/bot"
+	"github.com/go-telegram/bot/models"
 )
 
 var mantras = []string{
@@ -32,4 +34,24 @@ func (b *Bot) SendMantra(ctx context.Context, telegramID int64, _ int) {
 	}); err != nil {
 		slog.Error("send mantra failed", "err", err)
 	}
+}
+
+// randomMantra never returns the same mantra twice in a row.
+func (b *Bot) randomMantra() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	m := mantras[rand.IntN(len(mantras))]
+	for m == b.lastMantra && len(mantras) > 1 {
+		m = mantras[rand.IntN(len(mantras))]
+	}
+	b.lastMantra = m
+	return m
+}
+
+func (b *Bot) handleMantra(ctx context.Context, tg *tgbot.Bot, update *models.Update) {
+	b.setState(update.Message.From.ID, stateIdle)
+	tg.SendMessage(ctx, &tgbot.SendMessageParams{
+		ChatID: update.Message.Chat.ID,
+		Text:   "✨ " + b.randomMantra(),
+	})
 }

@@ -26,7 +26,7 @@ func runJobs(t *testing.T, morning, sunday, energy string) (sent map[string]int,
 
 	sent = make(map[string]int)
 	s := New(db,
-		func(context.Context, int64, string) { sent["sunday"]++ },
+		func(context.Context, int64) { sent["sunday"]++ },
 		func(context.Context, int64, int) { sent["morning"]++ },
 		func(context.Context, int64) { sent["energy"]++ },
 		func(context.Context) {},
@@ -53,7 +53,7 @@ func TestRemindersOff(t *testing.T) {
 		t.Errorf("messages sent while off: %v", sent)
 	}
 	if !presets {
-		t.Error("presets were not applied with the Sunday ping off")
+		t.Error("presets were not applied with the weekly report off")
 	}
 }
 
