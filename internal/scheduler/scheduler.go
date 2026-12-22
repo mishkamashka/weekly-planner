@@ -13,24 +13,30 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
+// sundayPingEnabled turns the "plan your week" message on. Presets are applied
+// on Sunday either way.
+const sundayPingEnabled = false
+
 type SendTextFunc func(ctx context.Context, telegramID int64, text string)
-type SendDayViewFunc func(ctx context.Context, telegramID int64, dayOfWeek int)
+
+// SendMorningFunc sends the daily morning message.
+type SendMorningFunc func(ctx context.Context, telegramID int64, dayOfWeek int)
 
 type Scheduler struct {
 	store       *store.Store
 	cron        *cron.Cron
 	sendText    SendTextFunc
-	sendDayView SendDayViewFunc
+	sendMorning SendMorningFunc
 	mu          sync.Mutex
 	entries     map[int64][]cron.EntryID // store userID → entry IDs
 }
 
-func New(store *store.Store, sendText SendTextFunc, sendDayView SendDayViewFunc) *Scheduler {
+func New(store *store.Store, sendText SendTextFunc, sendMorning SendMorningFunc) *Scheduler {
 	return &Scheduler{
 		store:       store,
 		cron:        cron.New(),
 		sendText:    sendText,
-		sendDayView: sendDayView,
+		sendMorning: sendMorning,
 		entries:     make(map[int64][]cron.EntryID),
 	}
 }
@@ -87,7 +93,7 @@ func (s *Scheduler) registerUser(u *store.User) error {
 	telegramID := u.TelegramID
 
 	morningID, err := s.cron.AddFunc(morningSpec, func() {
-		s.sendDayView(context.Background(), telegramID, todayDayOfWeek())
+		s.sendMorning(context.Background(), telegramID, todayDayOfWeek())
 	})
 	if err != nil {
 		return fmt.Errorf("add morning job: %w", err)
@@ -110,8 +116,10 @@ func (s *Scheduler) registerUser(u *store.User) error {
 
 	sundayID, err := s.cron.AddFunc(sundaySpec, func() {
 		s.store.ApplyPresetsForWeek(userID, nextWeekMonday())
-		s.sendText(context.Background(), telegramID,
-			"📋 Time to plan your week! Open 📅 Week to assign tasks to days.")
+		if sundayPingEnabled {
+			s.sendText(context.Background(), telegramID,
+				"📋 Time to plan your week! Open 📅 Week to assign tasks to days.")
+		}
 	})
 	if err != nil {
 		s.cron.Remove(morningID)
