@@ -2,7 +2,7 @@ BINARY   := bin/bot
 LINUX    := bin/bot-linux
 CMD      := ./cmd/bot
 
-.PHONY: run build build-linux deploy tidy clean help
+.PHONY: run build build-linux backup deploy tidy clean help
 
 ## run: start locally in sandbox mode (no token or DB required)
 run:
@@ -17,6 +17,12 @@ build:
 build-linux:
 	mkdir -p bin
 	GOOS=linux GOARCH=amd64 go build -o $(LINUX) $(CMD)
+
+## backup: copy the server DB next to the original, safe while the bot runs
+##   usage: make backup SERVER=user@your-server-ip
+backup:
+	@if [ -z "$(SERVER)" ]; then echo "usage: make backup SERVER=user@host"; exit 1; fi
+	ssh $(SERVER) python3 - < scripts/backup_db.py
 
 ## deploy: build for Linux and scp to the server, then restart the service
 ##   usage: make deploy SERVER=user@your-server-ip
