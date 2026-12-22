@@ -16,6 +16,10 @@ type Config struct {
 	OwnerTelegramID int64
 	HTTPPort        int
 	ShutdownTimeout time.Duration
+
+	// Apps Script Web App of the energy sheet; empty = check-ins stay in the DB.
+	EnergySheetURL   string
+	EnergySheetToken string
 }
 
 func Load() (*Config, error) {
@@ -66,6 +70,12 @@ func Load() (*Config, error) {
 			return nil, fmt.Errorf("SHUTDOWN_TIMEOUT_SEC must be an integer: %w", err)
 		}
 		cfg.ShutdownTimeout = time.Duration(sec) * time.Second
+	}
+
+	cfg.EnergySheetURL = os.Getenv("ENERGY_SHEET_URL")
+	cfg.EnergySheetToken = os.Getenv("ENERGY_SHEET_TOKEN")
+	if cfg.EnergySheetURL != "" && cfg.EnergySheetToken == "" {
+		return nil, fmt.Errorf("ENERGY_SHEET_TOKEN is required with ENERGY_SHEET_URL")
 	}
 
 	return cfg, nil

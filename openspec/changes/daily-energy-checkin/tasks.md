@@ -1,19 +1,19 @@
 ## 1. Data and config
 
-- [ ] 1.1 Migration: `users.energy_time` (empty = off) and `energy_checkins`
-- [ ] 1.2 `internal/store/energy.go`: save a rating, list unsynced complete check-ins, mark synced; unit tests
-- [ ] 1.3 `ENERGY_SHEET_URL` and `ENERGY_SHEET_TOKEN` in config and README
+- [x] 1.1 Migration: `users.energy_time` (empty = off) and `energy_checkins`
+- [x] 1.2 `internal/store/energy.go`: save a rating, list unsynced complete check-ins, mark synced; unit tests
+- [x] 1.3 `ENERGY_SHEET_URL` and `ENERGY_SHEET_TOKEN` in config and README
 
 ## 2. Google Sheet
 
-- [ ] 2.1 `apps-script/Code.gs`: energy branch in `doPost` with token check; weekly review behavior unchanged
-- [ ] 2.2 `internal/sheets/`: client and week labels; unit tests for month and year boundaries, redirects and errors
+- [x] 2.1 `apps-script/Code.gs`: energy branch in `doPost` with token check; weekly review behavior unchanged
+- [x] 2.2 `internal/sheets/`: client and week labels; unit tests for month and year boundaries, redirects and errors
 
 ## 3. Bot
 
-- [ ] 3.1 `internal/bot/flows_energy.go`: two questions, confirmation, sync with retry; unit tests
-- [ ] 3.2 Scheduler: daily prompt when `energy_time` is set, sync at startup and every 10 minutes
-- [ ] 3.3 Settings: show, change and switch off the energy check-in time
+- [x] 3.1 `internal/bot/flows_energy.go`: two questions, confirmation, sync with retry; unit tests
+- [x] 3.2 Scheduler: daily prompt when `energy_time` is set, sync at startup and every 10 minutes
+- [x] 3.3 Settings: show, change and switch off the energy check-in time
 
 ## 4. Rollout
 

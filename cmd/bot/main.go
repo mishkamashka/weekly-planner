@@ -12,6 +12,7 @@ import (
 	"github.com/mishkamashka/weekly-planner/internal/config"
 	"github.com/mishkamashka/weekly-planner/internal/runner"
 	"github.com/mishkamashka/weekly-planner/internal/scheduler"
+	"github.com/mishkamashka/weekly-planner/internal/sheets"
 	"github.com/mishkamashka/weekly-planner/internal/store"
 )
 
@@ -40,8 +41,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.EnergySheetURL != "" {
+		tgBot.SetEnergySheet(sheets.NewClient(cfg.EnergySheetURL, cfg.EnergySheetToken))
+	}
+
 	// To get the day's tasks back in the morning, pass tgBot.SendDayView instead of SendMantra.
-	sched := scheduler.New(db, tgBot.SendToUser, tgBot.SendMantra)
+	sched := scheduler.New(db, tgBot.SendToUser, tgBot.SendMantra, tgBot.SendEnergyPrompt, tgBot.SyncEnergy)
 	tgBot.SetScheduler(sched)
 
 	multi := runner.NewMulti(

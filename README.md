@@ -10,7 +10,19 @@ Environment variables (set in `/etc/weekly-planner/env` on server, or `.env` loc
 BOT_TOKEN=<telegram bot token>
 OWNER_TELEGRAM_ID=<your telegram user id>
 DATABASE_PATH=bot.db       # optional, default: bot.db
+ENERGY_SHEET_URL=<web app url ending in /exec>   # optional, energy check-ins stay in the DB without it
+ENERGY_SHEET_TOKEN=<same value as ENERGY_TOKEN in the script>
 ```
+
+## Energy check-in
+
+The bot asks for mental and physical energy once a day and colors the day in the "energy check-in" tab of the "weekly check-ins" sheet. Set the time in ⚙️ Settings, send `off` to stop.
+
+The sheet side is an Apps Script shared with the weekly review form. `apps-script/Code.gs` is a copy, changes have to be pasted by hand:
+
+1. Sheet → Extensions → Apps Script, replace the code with `apps-script/Code.gs`.
+2. Project Settings → Script Properties: add `ENERGY_TOKEN` with a long random value.
+3. Deploy → Manage deployments → Edit → New version → Deploy. Don't create a new deployment: the URL would change.
 
 ## Make commands
 

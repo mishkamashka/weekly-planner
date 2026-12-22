@@ -21,6 +21,7 @@ const (
 	stateSettingTimezone
 	stateSettingMorningTime
 	stateSettingSundayTime
+	stateSettingEnergyTime
 	stateAddingPresetTitle
 )
 
@@ -33,6 +34,8 @@ type Bot struct {
 	states             map[int64]userState
 	pendingPreset      map[int64]string
 	pendingPresetDays  map[int64][7]bool
+	energySheet        EnergySheet
+	energySyncMu       sync.Mutex
 }
 
 func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
@@ -84,6 +87,7 @@ func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "pn:", tgbot.MatchTypePrefix, b.handlePlanNextCallback)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "pr:", tgbot.MatchTypePrefix, b.handlePresetCallback)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "qa:", tgbot.MatchTypePrefix, b.handleQuickAssignCallback)
+	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "en:", tgbot.MatchTypePrefix, b.handleEnergyCallback)
 
 	return b, nil
 }

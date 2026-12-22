@@ -22,21 +22,31 @@ type SendTextFunc func(ctx context.Context, telegramID int64, text string)
 // SendMorningFunc sends the daily morning message.
 type SendMorningFunc func(ctx context.Context, telegramID int64, dayOfWeek int)
 
+// SendEnergyPromptFunc starts the daily energy check-in.
+type SendEnergyPromptFunc func(ctx context.Context, telegramID int64)
+
+// SyncEnergyFunc writes pending energy check-ins to the sheet.
+type SyncEnergyFunc func(ctx context.Context)
+
 type Scheduler struct {
 	store       *store.Store
 	cron        *cron.Cron
 	sendText    SendTextFunc
 	sendMorning SendMorningFunc
+	sendEnergy  SendEnergyPromptFunc
+	syncEnergy  SyncEnergyFunc
 	mu          sync.Mutex
 	entries     map[int64][]cron.EntryID // store userID → entry IDs
 }
 
-func New(store *store.Store, sendText SendTextFunc, sendMorning SendMorningFunc) *Scheduler {
+func New(store *store.Store, sendText SendTextFunc, sendMorning SendMorningFunc, sendEnergy SendEnergyPromptFunc, syncEnergy SyncEnergyFunc) *Scheduler {
 	return &Scheduler{
 		store:       store,
 		cron:        cron.New(),
 		sendText:    sendText,
 		sendMorning: sendMorning,
+		sendEnergy:  sendEnergy,
+		syncEnergy:  syncEnergy,
 		entries:     make(map[int64][]cron.EntryID),
 	}
 }
@@ -52,6 +62,11 @@ func (s *Scheduler) Run(ctx context.Context) error {
 			slog.Warn("failed to register cron for user", "userID", u.ID, "err", err)
 		}
 	}
+
+	if _, err := s.cron.AddFunc("@every 10m", func() { s.syncEnergy(ctx) }); err != nil {
+		return fmt.Errorf("add energy sync job: %w", err)
+	}
+	go s.syncEnergy(ctx)
 
 	s.cron.Start()
 	slog.Info("scheduler started", "users", len(users))
@@ -127,11 +142,38 @@ func (s *Scheduler) registerUser(u *store.User) error {
 		return fmt.Errorf("add sunday job: %w", err)
 	}
 
+	ids := []cron.EntryID{morningID, midnightID, sundayID}
+	if u.EnergyTime != "" {
+		energyID, err := s.addEnergyJob(u)
+		if err != nil {
+			for _, id := range ids {
+				s.cron.Remove(id)
+			}
+			return err
+		}
+		ids = append(ids, energyID)
+	}
+
 	s.mu.Lock()
-	s.entries[u.ID] = append(s.entries[u.ID], morningID, midnightID, sundayID)
+	s.entries[u.ID] = append(s.entries[u.ID], ids...)
 	s.mu.Unlock()
 
 	return nil
+}
+
+func (s *Scheduler) addEnergyJob(u *store.User) (cron.EntryID, error) {
+	spec, err := cronSpec(u.Timezone, u.EnergyTime, "* * *")
+	if err != nil {
+		return 0, fmt.Errorf("energy spec: %w", err)
+	}
+	telegramID := u.TelegramID
+	id, err := s.cron.AddFunc(spec, func() {
+		s.sendEnergy(context.Background(), telegramID)
+	})
+	if err != nil {
+		return 0, fmt.Errorf("add energy job: %w", err)
+	}
+	return id, nil
 }
 
 func cronSpec(timezone, timeStr, rest string) (string, error) {

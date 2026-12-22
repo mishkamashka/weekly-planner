@@ -81,6 +81,10 @@ func (b *Bot) handleDefault(ctx context.Context, tg *tgbot.Bot, update *models.U
 		b.setState(telegramID, stateIdle)
 		b.saveSundayTime(ctx, tg, update.Message.Chat.ID, telegramID, text)
 
+	case stateSettingEnergyTime:
+		b.setState(telegramID, stateIdle)
+		b.saveEnergyTime(ctx, tg, update.Message.Chat.ID, telegramID, text)
+
 	case stateAddingPresetTitle:
 		if text == "" {
 			return
@@ -105,10 +109,14 @@ func (b *Bot) handleSettings(ctx context.Context, tg *tgbot.Bot, update *models.
 		slog.Error("getOrCreateUser failed", "err", err)
 		return
 	}
+	energyTime := user.EnergyTime
+	if energyTime == "" {
+		energyTime = "off"
+	}
 	tg.SendMessage(ctx, &tgbot.SendMessageParams{
 		ChatID: update.Message.Chat.ID,
-		Text: fmt.Sprintf("⚙️ <b>Settings</b>\n\n🌍 Timezone: <code>%s</code>\n⏰ Morning reminder: <code>%s</code>\n📅 Sunday ping: <code>%s</code>",
-			user.Timezone, user.MorningTime, user.SundayTime),
+		Text: fmt.Sprintf("⚙️ <b>Settings</b>\n\n🌍 Timezone: <code>%s</code>\n⏰ Morning reminder: <code>%s</code>\n📅 Sunday ping: <code>%s</code>\n🔋 Energy check-in: <code>%s</code>",
+			user.Timezone, user.MorningTime, user.SundayTime, energyTime),
 		ParseMode:   models.ParseModeHTML,
 		ReplyMarkup: settingsKeyboard(),
 	})
@@ -142,6 +150,13 @@ func (b *Bot) handleSettingsCallback(ctx context.Context, tg *tgbot.Bot, update 
 		tg.SendMessage(ctx, &tgbot.SendMessageParams{
 			ChatID: chatID,
 			Text:   "Send Sunday ping time in <code>HH:MM</code> format (e.g. <code>18:00</code>).",
+			ParseMode: models.ParseModeHTML,
+		})
+	case "set:energy":
+		b.setState(telegramID, stateSettingEnergyTime)
+		tg.SendMessage(ctx, &tgbot.SendMessageParams{
+			ChatID:    chatID,
+			Text:      "Send energy check-in time in <code>HH:MM</code> format (e.g. <code>21:00</code>), or <code>off</code> to stop it.",
 			ParseMode: models.ParseModeHTML,
 		})
 	}

@@ -9,6 +9,7 @@ type User struct {
 	Timezone    string
 	MorningTime string
 	SundayTime  string
+	EnergyTime  string // empty = energy check-in is off
 	CreatedAt   time.Time
 }
 
@@ -23,26 +24,26 @@ func (s *Store) GetOrCreateUser(telegramID int64, name string) (*User, error) {
 
 	var u User
 	err = s.db.QueryRow(
-		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, created_at
+		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, energy_time, created_at
 		 FROM users WHERE telegram_id = ?`,
 		telegramID,
-	).Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.CreatedAt)
+	).Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.EnergyTime, &u.CreatedAt)
 	return &u, err
 }
 
 func (s *Store) GetUserByID(id int64) (*User, error) {
 	var u User
 	err := s.db.QueryRow(
-		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, created_at
+		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, energy_time, created_at
 		 FROM users WHERE id = ?`,
 		id,
-	).Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.CreatedAt)
+	).Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.EnergyTime, &u.CreatedAt)
 	return &u, err
 }
 
 func (s *Store) GetAllUsers() ([]*User, error) {
 	rows, err := s.db.Query(
-		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, created_at FROM users`,
+		`SELECT id, telegram_id, name, timezone, morning_time, sunday_time, energy_time, created_at FROM users`,
 	)
 	if err != nil {
 		return nil, err
@@ -52,7 +53,7 @@ func (s *Store) GetAllUsers() ([]*User, error) {
 	var users []*User
 	for rows.Next() {
 		u := &User{}
-		if err := rows.Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.CreatedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.TelegramID, &u.Name, &u.Timezone, &u.MorningTime, &u.SundayTime, &u.EnergyTime, &u.CreatedAt); err != nil {
 			return nil, err
 		}
 		users = append(users, u)
@@ -72,5 +73,10 @@ func (s *Store) UpdateMorningTime(userID int64, t string) error {
 
 func (s *Store) UpdateSundayTime(userID int64, t string) error {
 	_, err := s.db.Exec(`UPDATE users SET sunday_time = ? WHERE id = ?`, t, userID)
+	return err
+}
+
+func (s *Store) UpdateEnergyTime(userID int64, t string) error {
+	_, err := s.db.Exec(`UPDATE users SET energy_time = ? WHERE id = ?`, t, userID)
 	return err
 }
