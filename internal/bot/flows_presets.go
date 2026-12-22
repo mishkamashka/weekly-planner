@@ -88,6 +88,10 @@ func (b *Bot) handlePresetCallback(ctx context.Context, tg *tgbot.Bot, update *m
 		}
 		if err := b.store.DeletePreset(id); err != nil {
 			slog.Error("deletePreset failed", "err", err)
+			tg.SendMessage(ctx, &tgbot.SendMessageParams{
+				ChatID: chatID,
+				Text:   "⚠️ Couldn't delete the preset. Please try again.",
+			})
 			return
 		}
 		b.refreshPresetList(ctx, tg, chatID, msg.ID, user.ID)

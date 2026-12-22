@@ -26,7 +26,7 @@ func (s *Store) AddPreset(userID int64, title string, dayOfWeek int) (*Preset, e
 func (s *Store) GetPresets(userID int64) ([]*Preset, error) {
 	rows, err := s.db.Query(
 		`SELECT id, user_id, title, day_of_week, active, created_at
-		 FROM presets WHERE user_id = ? ORDER BY title, day_of_week`,
+		 FROM presets WHERE user_id = ? AND deleted = 0 ORDER BY title, day_of_week`,
 		userID,
 	)
 	if err != nil {
@@ -54,12 +54,15 @@ func (s *Store) TogglePreset(presetID int64) error {
 		return err
 	}
 	_, err := s.db.Exec(
-		`UPDATE presets SET active = ? WHERE user_id = ? AND title = ?`,
+		`UPDATE presets SET active = ? WHERE user_id = ? AND title = ? AND deleted = 0`,
 		!active, userID, title,
 	)
 	return err
 }
 
+// DeletePreset hides the preset on all its days. The rows stay because past
+// assignments reference them: without preset_id, RestoreOverdueTasks would move
+// old preset tasks to the backlog.
 func (s *Store) DeletePreset(presetID int64) error {
 	var userID int64
 	var title string
@@ -68,7 +71,7 @@ func (s *Store) DeletePreset(presetID int64) error {
 	).Scan(&userID, &title); err != nil {
 		return err
 	}
-	_, err := s.db.Exec(`DELETE FROM presets WHERE user_id = ? AND title = ?`, userID, title)
+	_, err := s.db.Exec(`UPDATE presets SET deleted = 1 WHERE user_id = ? AND title = ?`, userID, title)
 	return err
 }
 
