@@ -14,6 +14,8 @@
 - [x] 3.1 `internal/bot/flows_energy.go`: two questions, confirmation, sync with retry; unit tests
 - [x] 3.2 Scheduler: daily prompt when `energy_time` is set, sync at startup and every 10 minutes
 - [x] 3.3 Settings: show, change and switch off the energy check-in time
+- [x] 3.4 Start a check-in on demand: 🔋 Energy button and `/energy`
+- [x] 3.5 Allow `off` for the morning and Sunday reminders; presets are still applied on Sunday
 
 ## 4. Rollout
 

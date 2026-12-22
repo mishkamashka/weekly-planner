@@ -16,7 +16,7 @@ func mainKeyboard() *models.ReplyKeyboardMarkup {
 			{{Text: "➕ Add task"}, {Text: "📌 Today"}},
 			{{Text: "📋 Backlog"}, {Text: "📅 Week"}},
 			{{Text: "📆 Plan week"}, {Text: "🔁 Presets"}},
-			{{Text: "⚙️ Settings"}},
+			{{Text: "🔋 Energy"}, {Text: "⚙️ Settings"}},
 		},
 		ResizeKeyboard: true,
 	}

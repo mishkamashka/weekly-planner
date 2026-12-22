@@ -3,13 +3,14 @@ package store
 import "time"
 
 type User struct {
-	ID          int64
-	TelegramID  int64
-	Name        string
-	Timezone    string
+	ID         int64
+	TelegramID int64
+	Name       string
+	Timezone   string
+	// Reminder times are HH:MM, empty = off.
 	MorningTime string
 	SundayTime  string
-	EnergyTime  string // empty = energy check-in is off
+	EnergyTime  string
 	CreatedAt   time.Time
 }
 

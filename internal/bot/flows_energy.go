@@ -2,7 +2,6 @@ package bot
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -92,6 +91,13 @@ func (b *Bot) SendEnergyPrompt(ctx context.Context, telegramID int64) {
 	}
 }
 
+// handleEnergy starts a check-in on demand. Answering again on the same day
+// replaces the earlier answer.
+func (b *Bot) handleEnergy(ctx context.Context, tg *tgbot.Bot, update *models.Update) {
+	b.setState(update.Message.From.ID, stateIdle)
+	b.SendEnergyPrompt(ctx, update.Message.From.ID)
+}
+
 func (b *Bot) handleEnergyCallback(ctx context.Context, tg *tgbot.Bot, update *models.Update) {
 	defer tg.AnswerCallbackQuery(ctx, &tgbot.AnswerCallbackQueryParams{
 		CallbackQueryID: update.CallbackQuery.ID,
@@ -166,8 +172,8 @@ func (b *Bot) SyncEnergy(ctx context.Context) {
 }
 
 func (b *Bot) saveEnergyTime(ctx context.Context, tg *tgbot.Bot, chatID, telegramID int64, t string) {
-	off := strings.EqualFold(t, "off")
-	if !off && !isValidTime(t) {
+	t, ok := parseReminderTime(t)
+	if !ok {
 		tg.SendMessage(ctx, &tgbot.SendMessageParams{
 			ChatID:    chatID,
 			Text:      "Invalid format. Send time as <code>HH:MM</code>, e.g. <code>21:00</code>, or <code>off</code>.",
@@ -175,11 +181,6 @@ func (b *Bot) saveEnergyTime(ctx context.Context, tg *tgbot.Bot, chatID, telegra
 		})
 		b.setState(telegramID, stateSettingEnergyTime)
 		return
-	}
-	reply := fmt.Sprintf("✅ Energy check-in set to <code>%s</code>.", t)
-	if off {
-		t = ""
-		reply = "✅ Energy check-in is off."
 	}
 	user, err := b.store.GetOrCreateUser(telegramID, "")
 	if err != nil {
@@ -195,7 +196,7 @@ func (b *Bot) saveEnergyTime(ctx context.Context, tg *tgbot.Bot, chatID, telegra
 	}
 	tg.SendMessage(ctx, &tgbot.SendMessageParams{
 		ChatID:    chatID,
-		Text:      reply,
+		Text:      reminderSetText("Energy check-in", t),
 		ParseMode: models.ParseModeHTML,
 	})
 }

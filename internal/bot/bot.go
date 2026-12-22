@@ -77,6 +77,8 @@ func New(token string, ownerID int64, store *store.Store) (*Bot, error) {
 	}
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/plan", tgbot.MatchTypeExact, b.handlePlan)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "📆 Plan week", tgbot.MatchTypeExact, b.handlePlan)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/energy", tgbot.MatchTypeExact, b.handleEnergy)
+	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "🔋 Energy", tgbot.MatchTypeExact, b.handleEnergy)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "/presets", tgbot.MatchTypeExact, b.handlePresets)
 	tg.RegisterHandler(tgbot.HandlerTypeMessageText, "🔁 Presets", tgbot.MatchTypeExact, b.handlePresets)
 	tg.RegisterHandler(tgbot.HandlerTypeCallbackQueryData, "t:", tgbot.MatchTypePrefix, b.handleTaskCallback)

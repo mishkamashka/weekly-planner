@@ -91,3 +91,21 @@ The system SHALL let the user view and change their energy check-in time through
 #### Scenario: User switches the check-in off
 - **WHEN** the user sends `off` for the energy check-in time
 - **THEN** the system stops sending the daily energy prompt
+
+### Requirement: Check-in on demand
+The system SHALL let the user start today's check-in at any time, whether or not a check-in time is set.
+
+#### Scenario: User taps the energy button
+- **WHEN** the user taps 🔋 Energy or sends `/energy`
+- **THEN** the bot asks today's mental and physical energy questions
+
+#### Scenario: User checks in twice on the same day
+- **WHEN** the user completes a second check-in for the same date
+- **THEN** its ratings replace the earlier ones in the database and the sheet
+
+### Requirement: Reminders can be switched off
+The system SHALL let the user switch off the morning and Sunday reminders in settings by sending `off`.
+
+#### Scenario: Sunday ping is off
+- **WHEN** the Sunday ping is off and Sunday 18:00 comes
+- **THEN** presets are applied for the next week and no message is sent

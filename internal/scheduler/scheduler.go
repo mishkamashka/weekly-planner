@@ -13,9 +13,9 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-// sundayPingEnabled turns the "plan your week" message on. Presets are applied
-// on Sunday either way.
-const sundayPingEnabled = false
+// defaultPresetsTime is when presets are applied on Sunday if the Sunday ping
+// is off.
+const defaultPresetsTime = "18:00"
 
 type SendTextFunc func(ctx context.Context, telegramID int64, text string)
 
@@ -96,62 +96,52 @@ func (s *Scheduler) ReloadUser(userID int64) {
 }
 
 func (s *Scheduler) registerUser(u *store.User) error {
-	morningSpec, err := cronSpec(u.Timezone, u.MorningTime, "* * *")
-	if err != nil {
-		return fmt.Errorf("morning spec: %w", err)
+	type job struct {
+		name, time, days string
+		run              func()
 	}
-	sundaySpec, err := cronSpec(u.Timezone, u.SundayTime, "* * 0")
-	if err != nil {
-		return fmt.Errorf("sunday spec: %w", err)
-	}
+	userID, telegramID := u.ID, u.TelegramID
 
-	telegramID := u.TelegramID
-
-	morningID, err := s.cron.AddFunc(morningSpec, func() {
-		s.sendMorning(context.Background(), telegramID, todayDayOfWeek())
-	})
-	if err != nil {
-		return fmt.Errorf("add morning job: %w", err)
-	}
-
-	midnightSpec, err := cronSpec(u.Timezone, "00:00", "* * *")
-	if err != nil {
-		s.cron.Remove(morningID)
-		return fmt.Errorf("midnight spec: %w", err)
-	}
-
-	userID := u.ID
-	midnightID, err := s.cron.AddFunc(midnightSpec, func() {
+	jobs := []job{{"midnight", "00:00", "* * *", func() {
 		s.store.RestoreOverdueTasks(userID)
-	})
-	if err != nil {
-		s.cron.Remove(morningID)
-		return fmt.Errorf("add midnight job: %w", err)
+	}}}
+	if u.MorningTime != "" {
+		jobs = append(jobs, job{"morning", u.MorningTime, "* * *", func() {
+			s.sendMorning(context.Background(), telegramID, todayDayOfWeek())
+		}})
 	}
-
-	sundayID, err := s.cron.AddFunc(sundaySpec, func() {
+	if u.EnergyTime != "" {
+		jobs = append(jobs, job{"energy", u.EnergyTime, "* * *", func() {
+			s.sendEnergy(context.Background(), telegramID)
+		}})
+	}
+	// Presets are applied on Sunday even when the ping is off.
+	presetsTime, sundayPing := u.SundayTime, u.SundayTime != ""
+	if !sundayPing {
+		presetsTime = defaultPresetsTime
+	}
+	jobs = append(jobs, job{"sunday", presetsTime, "* * 0", func() {
 		s.store.ApplyPresetsForWeek(userID, nextWeekMonday())
-		if sundayPingEnabled {
+		if sundayPing {
 			s.sendText(context.Background(), telegramID,
 				"📋 Time to plan your week! Open 📅 Week to assign tasks to days.")
 		}
-	})
-	if err != nil {
-		s.cron.Remove(morningID)
-		s.cron.Remove(midnightID)
-		return fmt.Errorf("add sunday job: %w", err)
-	}
+	}})
 
-	ids := []cron.EntryID{morningID, midnightID, sundayID}
-	if u.EnergyTime != "" {
-		energyID, err := s.addEnergyJob(u)
-		if err != nil {
-			for _, id := range ids {
-				s.cron.Remove(id)
+	var ids []cron.EntryID
+	for _, j := range jobs {
+		spec, err := cronSpec(u.Timezone, j.time, j.days)
+		if err == nil {
+			var id cron.EntryID
+			if id, err = s.cron.AddFunc(spec, j.run); err == nil {
+				ids = append(ids, id)
+				continue
 			}
-			return err
 		}
-		ids = append(ids, energyID)
+		for _, id := range ids {
+			s.cron.Remove(id)
+		}
+		return fmt.Errorf("add %s job: %w", j.name, err)
 	}
 
 	s.mu.Lock()
@@ -159,21 +149,6 @@ func (s *Scheduler) registerUser(u *store.User) error {
 	s.mu.Unlock()
 
 	return nil
-}
-
-func (s *Scheduler) addEnergyJob(u *store.User) (cron.EntryID, error) {
-	spec, err := cronSpec(u.Timezone, u.EnergyTime, "* * *")
-	if err != nil {
-		return 0, fmt.Errorf("energy spec: %w", err)
-	}
-	telegramID := u.TelegramID
-	id, err := s.cron.AddFunc(spec, func() {
-		s.sendEnergy(context.Background(), telegramID)
-	})
-	if err != nil {
-		return 0, fmt.Errorf("add energy job: %w", err)
-	}
-	return id, nil
 }
 
 func cronSpec(timezone, timeStr, rest string) (string, error) {
