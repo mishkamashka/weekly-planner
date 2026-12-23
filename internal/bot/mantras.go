@@ -23,7 +23,7 @@ var mantras = []string{
 	"What if you trusted yourself a little more today?",
 	"What if this is exactly how progress feels?",
 	"What if the next try is the one that works?",
-	"You can do hard things, and you can do them calmly.",
+	"You can do hard things, and you don't have to be calm for it.",
 	"Your body gets stronger every time you let it rest.",
 	"You don't have to feel ready to begin.",
 	"Strong is something you practice, not something you wait for.",
