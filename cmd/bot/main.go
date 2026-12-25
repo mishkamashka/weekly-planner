@@ -46,7 +46,7 @@ func main() {
 	}
 
 	// To get the day's tasks back in the morning, pass tgBot.SendDayView instead of SendMantra.
-	sched := scheduler.New(db, tgBot.SendWeeklyReport, tgBot.SendMantra, tgBot.SendEnergyPrompt, tgBot.SyncEnergy)
+	sched := scheduler.New(db, tgBot.SendWeeklyReport, tgBot.SendMantra, tgBot.SendDailyEnergyPrompt, tgBot.SyncEnergy)
 	tgBot.SetScheduler(sched)
 
 	multi := runner.NewMulti(

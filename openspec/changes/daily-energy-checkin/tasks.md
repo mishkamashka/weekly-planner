@@ -16,6 +16,8 @@
 - [x] 3.3 Settings: show, change and switch off the energy check-in time
 - [x] 3.4 Start a check-in on demand: 🔋 Energy button and `/energy`
 - [x] 3.5 Allow `off` for the morning and Sunday reminders; presets are still applied on Sunday
+- [x] 3.6 Skip the daily prompt when today's check-in is already completed
+- [x] 3.7 Cancel button on both questions
 
 ## 4. Rollout
 

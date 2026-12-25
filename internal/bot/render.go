@@ -34,13 +34,22 @@ func settingsKeyboard() *models.InlineKeyboardMarkup {
 	}
 }
 
-func energyKeyboard(kind, date string) *models.InlineKeyboardMarkup {
+func mentalKeyboard(date string) *models.InlineKeyboardMarkup {
+	return energyKeyboard(energyMental, date, "")
+}
+
+func physicalKeyboard(date, mental string) *models.InlineKeyboardMarkup {
+	return energyKeyboard(energyPhysical, date, ":"+mental)
+}
+
+func energyKeyboard(kind, date, suffix string) *models.InlineKeyboardMarkup {
 	var rows [][]models.InlineKeyboardButton
 	for _, r := range energyRatings {
 		rows = append(rows, []models.InlineKeyboardButton{
-			{Text: r.Icon + " " + r.Name, CallbackData: "en:" + kind + ":" + date + ":" + r.Key},
+			{Text: r.Icon + " " + r.Name, CallbackData: "en:" + kind + ":" + date + ":" + r.Key + suffix},
 		})
 	}
+	rows = append(rows, []models.InlineKeyboardButton{{Text: "✖️ Cancel", CallbackData: energyCancel}})
 	return &models.InlineKeyboardMarkup{InlineKeyboard: rows}
 }
 

@@ -16,7 +16,7 @@ ENERGY_SHEET_TOKEN=<same value as ENERGY_TOKEN in the script>
 
 ## Energy check-in
 
-The bot asks for mental and physical energy once a day and colors the day in the "energy check-in" tab of the "weekly check-ins" sheet. Set the time in ⚙️ Settings, send `off` to stop. 🔋 Energy or `/energy` starts a check-in at any time.
+The bot asks for mental and physical energy once a day and colors the day in the "energy check-in" tab of the "weekly check-ins" sheet. Set the time in ⚙️ Settings, send `off` to stop. 🔋 Energy or `/energy` starts a check-in at any time; once both answers are in, the bot does not ask again that day. ✖️ Cancel closes the check-in without saving anything.
 
 On Sunday the bot sends a chart of the week. 📊 Report or `/report` offers a week, 2 weeks, a month or 3 months. Each report is compared with the period before it once both have at least 3 answered days.
 

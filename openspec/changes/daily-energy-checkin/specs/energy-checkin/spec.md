@@ -5,11 +5,19 @@ Lets the user log a daily mental-energy and physical-energy rating via the bot, 
 ## ADDED Requirements
 
 ### Requirement: Daily energy check-in prompt
-The system SHALL send each user a daily prompt, at a per-user configurable local time independent of the morning and Sunday reminder times, asking them to rate today's mental energy and today's physical energy.
+The system SHALL send each user a daily prompt, at a per-user configurable local time independent of the morning and Sunday reminder times, asking them to rate today's mental energy and today's physical energy, unless both are already answered for that day.
 
 #### Scenario: Daily prompt fires at the configured time
 - **WHEN** the current local time for a user matches their configured energy check-in time
 - **THEN** the bot sends that user a message prompting them to rate mental energy first
+
+#### Scenario: Today's check-in is already completed
+- **WHEN** the check-in time comes and the user has already answered both questions for today
+- **THEN** the system does not send the daily prompt
+
+#### Scenario: Today's check-in is cancelled or unfinished
+- **WHEN** the check-in time comes and today's check-in was cancelled or only one question was answered
+- **THEN** the system sends the daily prompt
 
 #### Scenario: User has not configured a check-in time
 - **WHEN** a user has no energy check-in time set
@@ -102,6 +110,13 @@ The system SHALL let the user start today's check-in at any time, whether or not
 #### Scenario: User checks in twice on the same day
 - **WHEN** the user completes a second check-in for the same date
 - **THEN** its ratings replace the earlier ones in the database and the sheet
+
+### Requirement: Check-in can be cancelled
+The system SHALL offer a cancel button with both questions. Answers SHALL be stored only after both questions are answered.
+
+#### Scenario: User cancels a check-in
+- **WHEN** the user taps ✖️ Cancel on either question
+- **THEN** the questions are closed, nothing from this check-in is stored, and answers completed earlier that day stay unchanged
 
 ### Requirement: Reminders can be switched off
 The system SHALL let the user switch off the morning and Sunday reminders in settings by sending `off`.
